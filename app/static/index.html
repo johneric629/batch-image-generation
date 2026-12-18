@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Batch Image Studio</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div>
+          <p class="eyebrow">OPENAI IMAGE STUDIO</p>
+          <h1>Batch image generation</h1>
+        </div>
+      </div>
+      <div class="badge" id="key-status"><span class="status-dot"></span>Checking API key…</div>
+    </header>
+
+    <section class="intro">
+      <div>
+        <p class="eyebrow">YOUR CREATIVE WORKSPACE</p>
+        <h2>Make more of every idea.</h2>
+        <p>Generate from a prompt or bring a folder of references to edit. Results are saved locally in <code>output/</code>.</p>
+      </div>
+      <div class="dashboard-stats" aria-label="Workspace limits">
+        <div class="stat"><span>Default model</span><strong id="dashboard-model">Loading…</strong></div>
+        <div class="stat"><span>Images per run</span><strong id="dashboard-batch">—</strong></div>
+        <div class="stat"><span>Edit references</span><strong id="dashboard-references">—</strong></div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <form class="panel" id="job-form">
+        <div class="panel-heading">
+          <div><p class="eyebrow">01 / SET UP</p><h2>Create a batch</h2></div>
+          <div class="modes" role="group" aria-label="Image task">
+            <button type="button" class="active" data-mode="generate">Generate</button>
+            <button type="button" data-mode="edit">Edit</button>
+          </div>
+        </div>
+        <input type="hidden" name="mode" id="mode" value="generate">
+        <input type="hidden" name="delivery" id="delivery" value="direct">
+
+        <div class="delivery-control">
+          <label>Processing</label>
+          <div class="modes delivery-modes" role="group" aria-label="Processing mode">
+            <button type="button" class="active" data-delivery="direct">Immediate</button>
+            <button type="button" data-delivery="batch">Batch API · 50% off</button>
+          </div>
+          <p class="hint" id="delivery-note">Immediate requests return results as they finish.</p>
+          <p class="hint batch-warning" id="batch-warning" hidden>Batch jobs can take up to 24 hours. Choose GPT Image 2.5 Flare or Sunburst; unsupported models are disabled.</p>
+        </div>
+
+        <label for="prompt">Prompt</label>
+        <textarea id="prompt" name="prompt" required placeholder="A sunlit studio photo of a ceramic cup, soft shadow, no text."></textarea>
+        <label class="check">
+          <input type="checkbox" name="one_per_line" value="true">
+          One prompt per line
+        </label>
+
+        <div id="sources">
+          <label>Reference images</label>
+          <div class="source-actions">
+            <label class="picker" for="images">Choose images</label>
+            <input id="images" name="images" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+            <label class="picker secondary" for="image-folder">Choose a folder</label>
+            <input id="image-folder" name="images" type="file" accept="image/png,image/jpeg,image/webp" webkitdirectory directory multiple>
+          </div>
+          <div class="selection" id="selection" aria-live="polite">No reference images selected.</div>
+          <p class="hint">PNG, JPEG, or WebP. Up to 16 images total. Folder selection includes supported images in its subfolders.</p>
+        </div>
+
+        <label for="model">Model</label>
+        <select id="model" name="model"></select>
+        <p class="hint" id="model-note"></p>
+
+        <div class="grid">
+          <div>
+            <label for="quality">Quality</label>
+            <select id="quality" name="quality"></select>
+          </div>
+          <div>
+            <label for="count">Images per prompt</label>
+            <input id="count" name="count" type="number" min="1" max="40" value="1">
+          </div>
+        </div>
+
+        <div class="grid">
+          <div>
+            <label for="size">Resolution</label>
+            <select id="size" name="size">
+              <option value="auto">Auto</option>
+              <option value="1024x1024">1024×1024 square</option>
+              <option value="1536x1024">1536×1024 landscape</option>
+              <option value="1024x1536">1024×1536 portrait</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div>
+            <label for="output_format">Format</label>
+            <select id="output_format" name="output_format">
+              <option value="png">PNG</option>
+              <option value="jpeg">JPEG</option>
+              <option value="webp">WebP</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid custom-size" id="custom-size">
+          <div>
+            <label for="width">Width</label>
+            <input id="width" name="width" type="number" min="16" max="3840" step="16" placeholder="1536">
+          </div>
+          <div>
+            <label for="height">Height</label>
+            <input id="height" name="height" type="number" min="16" max="3840" step="16" placeholder="864">
+          </div>
+        </div>
+
+        <div class="grid">
+          <div>
+            <label for="background">Background</label>
+            <select id="background" name="background">
+              <option value="auto">Auto</option>
+              <option value="opaque">Opaque</option>
+              <option value="transparent">Transparent</option>
+            </select>
+          </div>
+          <div>
+            <label for="output_compression">Compression</label>
+            <input id="output_compression" name="output_compression" type="number" min="0" max="100" placeholder="JPEG / WebP">
+          </div>
+        </div>
+        <p class="hint" id="limits">The API returns at most 10 images per call. Larger counts are split into sequential calls.</p>
+        <button class="primary" type="submit" id="submit"><span>Generate images</span><span aria-hidden="true">→</span></button>
+      </form>
+
+      <section class="panel results-panel">
+        <div class="panel-heading results-heading">
+          <div><p class="eyebrow">02 / OUTPUT</p><h2>Your results</h2></div>
+          <div class="batch-actions">
+            <button type="button" class="cancel-batch" id="cancel-batch" hidden>Cancel batch</button>
+            <span class="local-tag">SAVED LOCALLY</span>
+          </div>
+        </div>
+        <div class="status" id="status">Your generated images will appear here.</div>
+        <div id="gallery" class="gallery">
+          <div class="empty">No images yet. Your next batch will show up here.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
